@@ -12,6 +12,8 @@ export default class AdminVroomSettingsComponent extends Component {
     @tracked endpointMode = 'saas';
     @tracked hasApiKey = false;
     @tracked hasEnvironmentApiKey = false;
+    @tracked hosted = false;
+    @tracked hasInstallApiKey = false;
     @tracked clearApiKey = false;
 
     constructor() {
@@ -28,17 +30,27 @@ export default class AdminVroomSettingsComponent extends Component {
             return 'Using the API key from the server environment (VROOM_API_KEY). Enter a key to override it.';
         }
 
+        if (this.hosted && this.hasInstallApiKey) {
+            return "Using this install's Fleetbase Hosted Routing key (the one in the Valhalla settings). Enter a key to use a different one.";
+        }
+
+        if (this.hosted) {
+            return 'Fleetbase Hosted Routing needs a key. The Valhalla settings key is used when one is saved there; get one free at console.fleetbase.io/~/routing.';
+        }
+
         return 'Optional API key for the system-wide VROOM service.';
     }
 
     @task *loadVroomSettings() {
         try {
-            const { api_host, endpoint_mode, has_api_key, has_environment_api_key } = yield this.fetch.get('admin-settings', {}, { namespace: 'vroom/int/v1' });
+            const { api_host, endpoint_mode, has_api_key, has_environment_api_key, hosted, has_install_api_key } = yield this.fetch.get('admin-settings', {}, { namespace: 'vroom/int/v1' });
             this.apiKey = null;
             this.apiHost = api_host;
             this.endpointMode = endpoint_mode ?? 'saas';
             this.hasApiKey = Boolean(has_api_key);
             this.hasEnvironmentApiKey = Boolean(has_environment_api_key);
+            this.hosted = Boolean(hosted);
+            this.hasInstallApiKey = Boolean(has_install_api_key);
             this.clearApiKey = false;
         } catch (err) {
             debug(`VROOM : Error fetching admin vroom settings: ${err.message}`);

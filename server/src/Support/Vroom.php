@@ -30,8 +30,8 @@ class Vroom
      */
     public function __construct()
     {
-        $this->baseUri = config('vroom.base_uri', 'https://api.verso-optim.com/vrp/v1');
-        $this->endpointMode = config('vroom.endpoint_mode', 'saas');
+        $this->baseUri      = config('vroom.base_uri', 'https://vroom.routing.fleetbase.io');
+        $this->endpointMode = config('vroom.endpoint_mode') ?: (HostedRouting::isHostedHost($this->baseUri) ? 'binary' : 'saas');
     }
 
     public function setApiKey(?string $apiKey)
@@ -94,9 +94,14 @@ class Vroom
     protected function post(string $endpoint, array $payload): array
     {
         $url = $this->buildEndpointUrl($endpoint);
-        $request = Http::timeout(30);
+        // The hosted service allows up to 90 s per solve
+        $request = Http::timeout(HostedRouting::isHostedHost($this->baseUri) ? 100 : 30);
 
-        if ($this->apiKey) {
+        // Fleetbase Hosted Routing takes the key in a header (kept out of URLs and logs);
+        // other VROOM services take it as the `api_key` query parameter.
+        if ($this->apiKey && HostedRouting::isHostedHost($this->baseUri)) {
+            $request = $request->withHeaders(['X-Api-Key' => $this->apiKey]);
+        } elseif ($this->apiKey) {
             $request = $request->withQueryParameters(['api_key' => $this->apiKey]);
         }
 
