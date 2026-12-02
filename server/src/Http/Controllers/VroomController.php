@@ -5,6 +5,7 @@ namespace Fleetbase\Vroom\Http\Controllers;
 use Fleetbase\Http\Controllers\Controller;
 use Fleetbase\Models\Setting;
 use Fleetbase\Vroom\Exceptions\VroomApiException;
+use Fleetbase\Vroom\Support\HostedRouting;
 use Fleetbase\Vroom\Support\HostPolicy;
 use Fleetbase\Vroom\Support\Utils;
 use Fleetbase\Vroom\Support\Vroom;
@@ -125,9 +126,16 @@ class VroomController extends Controller
     {
         $vroomSettings = Utils::withoutApiKey(Utils::getSystemSettings([
             'api_key'       => null,
-            'api_host'      => config('vroom.base_uri', env('VROOM_HOST', 'https://api.verso-optim.com/vrp/v1')),
-            'endpoint_mode' => config('vroom.endpoint_mode', env('VROOM_ENDPOINT_MODE', 'saas')),
+            'api_host'      => config('vroom.base_uri', env('VROOM_HOST', 'https://vroom.routing.fleetbase.io')),
+            'endpoint_mode' => config('vroom.endpoint_mode', env('VROOM_ENDPOINT_MODE')),
         ]));
+
+        // Fleetbase Hosted Routing: the install's hosted routing key is used when no VROOM key is set
+        $vroomSettings['hosted']              = HostedRouting::isHostedHost(data_get($vroomSettings, 'api_host'));
+        $vroomSettings['has_install_api_key'] = $vroomSettings['hosted'] && HostedRouting::installApiKey() !== null;
+        if (!in_array(data_get($vroomSettings, 'endpoint_mode'), ['saas', 'binary'], true)) {
+            $vroomSettings['endpoint_mode'] = $vroomSettings['hosted'] ? 'binary' : 'saas';
+        }
 
         $environmentApiKey                        = config('vroom.api_key', env('VROOM_API_KEY'));
         $vroomSettings['has_environment_api_key'] = is_string($environmentApiKey) && trim($environmentApiKey) !== '';
@@ -176,8 +184,9 @@ class VroomController extends Controller
         $stored   = Utils::getSystemSettings();
         $settings = [
             'api_key'       => Utils::submittedApiKey($request->all(), data_get($stored, 'api_key')),
-            'api_host'      => $request->input('api_host', config('vroom.base_uri', env('VROOM_HOST', 'https://api.verso-optim.com/vrp/v1'))),
-            'endpoint_mode' => $request->input('endpoint_mode', config('vroom.endpoint_mode', env('VROOM_ENDPOINT_MODE', 'saas'))),
+            'api_host'      => $request->input('api_host', config('vroom.base_uri', env('VROOM_HOST', 'https://vroom.routing.fleetbase.io'))),
+            // Unset means "follow the host": binary for Fleetbase Hosted Routing, saas otherwise
+            'endpoint_mode' => $request->input('endpoint_mode', config('vroom.endpoint_mode', env('VROOM_ENDPOINT_MODE'))),
         ];
         Setting::configure('vroom', $settings);
 
