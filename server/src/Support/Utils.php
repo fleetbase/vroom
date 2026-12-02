@@ -38,17 +38,34 @@ class Utils extends FleetbaseUtils
 
     public static function resolveBaseUri(): string
     {
-        return static::resolveSetting('api_host', config('vroom.base_uri', env('VROOM_HOST', 'https://api.verso-optim.com/vrp/v1')));
+        return static::resolveSetting('api_host', config('vroom.base_uri', env('VROOM_HOST', 'https://vroom.routing.fleetbase.io')));
     }
 
-    public static function resolveApiKey(): ?string
+    /**
+     * The VROOM key, or for Fleetbase Hosted Routing with no VROOM key, the install's hosted routing key.
+     */
+    public static function resolveApiKey(?string $baseUri = null): ?string
     {
-        return static::resolveSetting('api_key', config('vroom.api_key', env('VROOM_API_KEY')));
+        $apiKey = static::resolveSetting('api_key', config('vroom.api_key', env('VROOM_API_KEY')));
+        if (static::hasConfiguredValue($apiKey)) {
+            return $apiKey;
+        }
+
+        return HostedRouting::isHostedHost($baseUri ?? static::resolveBaseUri()) ? HostedRouting::installApiKey() : null;
     }
 
-    public static function resolveEndpointMode(): string
+    /**
+     * The configured endpoint mode, or when none is set: `binary` for Fleetbase Hosted Routing
+     * (one endpoint at the host itself), `saas` for any other host.
+     */
+    public static function resolveEndpointMode(?string $baseUri = null): string
     {
-        return static::resolveSetting('endpoint_mode', config('vroom.endpoint_mode', env('VROOM_ENDPOINT_MODE', 'saas')));
+        $mode = static::resolveSetting('endpoint_mode', config('vroom.endpoint_mode', env('VROOM_ENDPOINT_MODE')));
+        if (in_array($mode, ['saas', 'binary'], true)) {
+            return $mode;
+        }
+
+        return HostedRouting::isHostedHost($baseUri ?? static::resolveBaseUri()) ? 'binary' : 'saas';
     }
 
     /**
@@ -93,7 +110,7 @@ class Utils extends FleetbaseUtils
         return static::hasConfiguredValue($storedApiKey) ? $storedApiKey : null;
     }
 
-    protected static function hasConfiguredValue($value): bool
+    public static function hasConfiguredValue($value): bool
     {
         if (is_string($value)) {
             return trim($value) !== '';

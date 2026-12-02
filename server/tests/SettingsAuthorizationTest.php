@@ -77,8 +77,27 @@ class SettingsAuthorizationTest extends TestCase
             'api_host'                => 'https://routing.example.com/vroom',
             'endpoint_mode'           => 'binary',
             'has_api_key'             => true,
+            'hosted'                  => false,
+            'has_install_api_key'     => false,
             'has_environment_api_key' => true,
         ], $response->getData(true));
+    }
+
+    public function testAdminSettingsDefaultToHostedRoutingWithTheInstallKey(): void
+    {
+        $this->signInAs($this->user('admin'));
+        config(['vroom.base_uri' => 'https://vroom.routing.fleetbase.io', 'vroom.endpoint_mode' => null]);
+        Setting::configure('valhalla', ['api_key' => 'fbrl_install-secret']);
+
+        $response = $this->call('getAdminSettings');
+        $data     = $response->getData(true);
+
+        $this->assertStringNotContainsString('fbrl_install-secret', $response->getContent());
+        $this->assertSame('https://vroom.routing.fleetbase.io', $data['api_host']);
+        $this->assertSame('binary', $data['endpoint_mode']);
+        $this->assertTrue($data['hosted']);
+        $this->assertTrue($data['has_install_api_key']);
+        $this->assertFalse($data['has_api_key']);
     }
 
     public function testAdminSettingsReportAnUnsetKey(): void
@@ -109,7 +128,7 @@ class SettingsAuthorizationTest extends TestCase
         }
 
         $this->assertSame(200, $this->call('saveAdminSettings', $input)->getStatusCode());
-        $this->assertSame(['api_key' => 'stored-secret', 'api_host' => 'https://new.example.com', 'endpoint_mode' => 'saas'], Setting::lookup('vroom'));
+        $this->assertSame(['api_key' => 'stored-secret', 'api_host' => 'https://new.example.com', 'endpoint_mode' => null], Setting::lookup('vroom'));
     }
 
     public function testSavingAdminSettingsReplacesOrClearsTheKey(): void
