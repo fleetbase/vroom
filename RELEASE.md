@@ -1,12 +1,15 @@
-> v0.1.0 ~ "Laravel 12 and core-api 2.0"
+> v0.1.1 ~ "Fleetbase Hosted Routing by default"
 
 ---
 ## Highlights
 
-- **Laravel 12.** The server package now runs on Laravel 12 with Carbon 3 and requires `fleetbase/core-api` ^2.0. It installs into the Laravel 12 Fleetbase API (fleetbase/fleetbase v0.8.0); Laravel 10 installs stay on the v0.0.5 line.
-- **No security advisory exceptions.** `composer audit` reports no advisories on the Laravel 12 dependency set, so the Composer advisory workarounds are gone.
+- **Route optimization works without setup.** The default VROOM service is now Fleetbase Hosted Routing (`https://vroom.routing.fleetbase.io`) instead of Verso's hosted service, which needs its own paid key.
+- **The install's routing key.** With no VROOM key set, the hosted service uses the install's hosted routing key: the key in the Valhalla settings, saved by core-api `routing:register` or set as `VALHALLA_API_KEY`. That key is only ever sent to the hosted service, in an `X-Api-Key` header, never to an organization's own server.
+- **Endpoint mode follows the host.** Unset, it is `binary` for the hosted service and `saas` for any other host. Saved modes and `VROOM_ENDPOINT_MODE` are kept.
+- **Plan limits** come from the key's plan: Community allows 25 jobs per request and 10 optimizations a month; paid plans more; Fleetbase Cloud unlimited. Over the job limit answers 413, over the monthly limit 429.
 
 ---
 ## Upgrading
 
-- **Requires fleetbase/core-api v2.0.0** (Laravel 12, PHP 8.2 or later). Upgrade the API to fleetbase/fleetbase v0.8.0 first, then this extension.
+- An install that saved a host in Admin → VROOM keeps it; one that never saved a host moves to the hosted service.
+- No migrations.
