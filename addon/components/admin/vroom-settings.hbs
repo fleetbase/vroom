@@ -1,41 +1,98 @@
-<ContentPanel @title="Configure VROOM" @open={{true}} @wrapperClass="bordered-classic">
-    <InputGroup @name="VROOM API Key" @helpText={{this.apiKeyHelpText}}>
-        <Input
-            @type="password"
-            @value={{this.apiKey}}
-            placeholder={{if this.hasApiKey "Saved key hidden. Enter a new key to replace it" "Enter system VROOM API key"}}
-            autocomplete="new-password"
-            disabled={{this.clearApiKey}}
-            class="w-full form-input"
-        />
-    </InputGroup>
-    {{#if this.hasApiKey}}
-        <InputGroup>
-            <Checkbox @value={{this.clearApiKey}} @label="Remove the saved API key" @onToggle={{fn (mut this.clearApiKey)}} @alignItems="center" @labelClass="mb-0i" />
+{{! In System admin (Maps and routing, with @inSection): a section of rows like Fleet-Ops' routing sections; elsewhere the panel. }}
+{{#if @inSection}}
+    <Settings::Section @title="VROOM" @badge="VROOM" @tip="The default VROOM route optimization service, for organizations that do not set their own." data-test-vroom-admin>
+        <:actions>
+            <Button @type="primary" @size="xs" @icon="check" @text="Save" @onClick={{perform this.saveVroomSettings}} @isLoading={{this.saveVroomSettings.isRunning}} data-test-vroom-save />
+        </:actions>
+        <:default>
+            <Settings::Row
+                @label="API host"
+                @sub="Empty uses Fleetbase Hosted Routing"
+                @tip="Base URL for the default VROOM service used by organizations that do not define an override. Defaults to Fleetbase Hosted Routing (https://vroom.routing.fleetbase.io)."
+                @for="vroom-admin-host"
+            >
+                <input
+                    id="vroom-admin-host"
+                    class="form-input console-admin-mono"
+                    autocomplete="off"
+                    placeholder="https://vroom.routing.fleetbase.io"
+                    value={{this.apiHost}}
+                    {{on "input" (fn this.setField "apiHost")}}
+                    data-test-vroom-host
+                />
+            </Settings::Row>
+            <Settings::Row @label="API key" @sub={{this.apiKeySub}} @tip={{this.apiKeyHelpText}} @for="vroom-admin-key">
+                <input
+                    id="vroom-admin-key"
+                    type="password"
+                    class="form-input console-admin-mono"
+                    autocomplete="new-password"
+                    placeholder={{if this.hasApiKey "Saved · enter a new key to replace it" "Enter the system key"}}
+                    disabled={{this.clearApiKey}}
+                    value={{this.apiKey}}
+                    {{on "input" (fn this.setField "apiKey")}}
+                    data-test-vroom-key
+                />
+            </Settings::Row>
+            {{#if this.hasApiKey}}
+                <Settings::Row @label="Remove the saved key" @sub="Saving then uses the next key in line" @indent={{true}}>
+                    <Toggle @isToggled={{this.clearApiKey}} @onToggle={{fn (mut this.clearApiKey)}} aria-label="Remove the saved VROOM key" data-test-vroom-clear-key />
+                </Settings::Row>
+            {{/if}}
+            <Settings::Row
+                @label="Endpoint mode"
+                @sub="How requests reach the host"
+                @tip="SaaS for services that expose /solve and /plan; Binary for self-hosted HTTP servers that receive requests directly at the configured host."
+                @for="vroom-admin-mode"
+            >
+                <select id="vroom-admin-mode" class="form-select form-input" {{on "change" (fn this.setField "endpointMode")}} data-test-vroom-mode>
+                    {{#each this.endpointModes as |mode|}}
+                        <option value={{mode.value}} selected={{eq mode.value this.endpointMode}}>{{mode.label}}</option>
+                    {{/each}}
+                </select>
+            </Settings::Row>
+        </:default>
+    </Settings::Section>
+{{else}}
+    <ContentPanel @title="Configure VROOM" @open={{true}} @wrapperClass="bordered-classic">
+        <InputGroup @name="VROOM API Key" @helpText={{this.apiKeyHelpText}}>
+            <Input
+                @type="password"
+                @value={{this.apiKey}}
+                placeholder={{if this.hasApiKey "Saved key hidden. Enter a new key to replace it" "Enter system VROOM API key"}}
+                autocomplete="new-password"
+                disabled={{this.clearApiKey}}
+                class="w-full form-input"
+            />
         </InputGroup>
-    {{/if}}
-    <InputGroup
-        @name="VROOM API Host"
-        @helpText="Base URL for the default VROOM service used by organizations that do not define an override. Defaults to Fleetbase Hosted Routing (https://vroom.routing.fleetbase.io)."
-    >
-        <Input @value={{this.apiHost}} placeholder="https://vroom.routing.fleetbase.io" class="w-full form-input" />
-    </InputGroup>
-    <InputGroup
-        @name="VROOM Endpoint Mode"
-        @helpText="Use SaaS for services that expose /solve and /plan, or Binary for self-hosted HTTP servers that receive requests directly at the configured host."
-    >
-        <Select
-            @value={{this.endpointMode}}
-            @options={{array (hash label="SaaS / Express" value="saas") (hash label="Open Source Binary" value="binary")}}
-            @optionLabel="label"
-            @optionValue="value"
-            @onSelect={{fn (mut this.endpointMode)}}
-            @placeholder="Select default endpoint mode"
-            class="w-full"
-        />
-    </InputGroup>
+        {{#if this.hasApiKey}}
+            <InputGroup>
+                <Checkbox @value={{this.clearApiKey}} @label="Remove the saved API key" @onToggle={{fn (mut this.clearApiKey)}} @alignItems="center" @labelClass="mb-0i" />
+            </InputGroup>
+        {{/if}}
+        <InputGroup
+            @name="VROOM API Host"
+            @helpText="Base URL for the default VROOM service used by organizations that do not define an override. Defaults to Fleetbase Hosted Routing (https://vroom.routing.fleetbase.io)."
+        >
+            <Input @value={{this.apiHost}} placeholder="https://vroom.routing.fleetbase.io" class="w-full form-input" />
+        </InputGroup>
+        <InputGroup
+            @name="VROOM Endpoint Mode"
+            @helpText="Use SaaS for services that expose /solve and /plan, or Binary for self-hosted HTTP servers that receive requests directly at the configured host."
+        >
+            <Select
+                @value={{this.endpointMode}}
+                @options={{array (hash label="SaaS / Express" value="saas") (hash label="Open Source Binary" value="binary")}}
+                @optionLabel="label"
+                @optionValue="value"
+                @onSelect={{fn (mut this.endpointMode)}}
+                @placeholder="Select default endpoint mode"
+                class="w-full"
+            />
+        </InputGroup>
 
-    <div class="mt-4">
-        <Button @text="Save VROOM Settings" @type="primary" @size="sm" @icon="save" @onClick={{perform this.saveVroomSettings}} @isLoading={{this.saveVroomSettings.isRunning}} />
-    </div>
-</ContentPanel>
+        <div class="mt-4">
+            <Button @text="Save VROOM Settings" @type="primary" @size="sm" @icon="save" @onClick={{perform this.saveVroomSettings}} @isLoading={{this.saveVroomSettings.isRunning}} />
+        </div>
+    </ContentPanel>
+{{/if}}

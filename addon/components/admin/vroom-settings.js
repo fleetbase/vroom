@@ -1,6 +1,7 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
+import { action } from '@ember/object';
 import { debug } from '@ember/debug';
 import { task } from 'ember-concurrency';
 
@@ -16,9 +17,40 @@ export default class AdminVroomSettingsComponent extends Component {
     @tracked hasInstallApiKey = false;
     @tracked clearApiKey = false;
 
+    endpointModes = [
+        { label: 'SaaS / Express', value: 'saas' },
+        { label: 'Open source binary', value: 'binary' },
+    ];
+
     constructor() {
         super(...arguments);
         this.loadVroomSettings.perform();
+    }
+
+    /** The API key row's one line in System admin; the full help is its tip. */
+    get apiKeySub() {
+        if (this.hasApiKey) {
+            return 'Saved · never shown; leave blank to keep it';
+        }
+
+        if (this.hasEnvironmentApiKey) {
+            return 'Using VROOM_API_KEY from the server';
+        }
+
+        if (this.hosted && this.hasInstallApiKey) {
+            return "Using the Valhalla settings' hosted key";
+        }
+
+        if (this.hosted) {
+            return 'Fleetbase Hosted Routing needs a key';
+        }
+
+        return 'Optional';
+    }
+
+    /** A field in System admin's rows writes its value to the named property. */
+    @action setField(property, event) {
+        this[property] = event.target.value;
     }
 
     get apiKeyHelpText() {
