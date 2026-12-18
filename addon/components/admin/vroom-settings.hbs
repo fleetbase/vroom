@@ -1,10 +1,7 @@
-{{! In System admin (Maps and routing, with @inSection): a section of rows like Fleet-Ops' routing sections; elsewhere the panel. }}
+{{! In System admin (Maps and routing, with @inSection): a section of rows like Fleet-Ops' routing sections, saved from the page's settings bar; elsewhere the panel. }}
 {{#if @inSection}}
-    <Settings::Section @title="VROOM" @badge="VROOM" @tip="The default VROOM route optimization service, for organizations that do not set their own." data-test-vroom-admin>
-        <:actions>
-            <Button @type="primary" @size="xs" @icon="check" @text="Save" @onClick={{perform this.saveVroomSettings}} @isLoading={{this.saveVroomSettings.isRunning}} data-test-vroom-save />
-        </:actions>
-        <:default>
+    <Settings::Draft @onSave={{perform this.saveVroomSettings}} @onDiscard={{perform this.loadVroomSettings}}>
+        <Settings::Section @title="VROOM" @badge="VROOM" @tip="The default VROOM route optimization service, for organizations that do not set their own." data-test-vroom-admin>
             <Settings::Row
                 @label="API host"
                 @sub="Empty uses Fleetbase Hosted Routing"
@@ -51,8 +48,8 @@
                     {{/each}}
                 </select>
             </Settings::Row>
-        </:default>
-    </Settings::Section>
+        </Settings::Section>
+    </Settings::Draft>
 {{else}}
     <ContentPanel @title="Configure VROOM" @open={{true}} @wrapperClass="bordered-classic">
         <InputGroup @name="VROOM API Key" @helpText={{this.apiKeyHelpText}}>
