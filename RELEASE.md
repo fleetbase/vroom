@@ -1,15 +1,27 @@
-> v0.1.1 ~ "Fleetbase Hosted Routing by default"
+> v0.2.0 ~ "VROOM in System admin, loaded on first use"
+
+# v0.2.0 — VROOM in System admin, loaded on first use
 
 ---
-## Highlights
+## New
 
-- **Route optimization works without setup.** The default VROOM service is now Fleetbase Hosted Routing (`https://vroom.routing.fleetbase.io`) instead of Verso's hosted service, which needs its own paid key.
-- **The install's routing key.** With no VROOM key set, the hosted service uses the install's hosted routing key: the key in the Valhalla settings, saved by core-api `routing:register` or set as `VALHALLA_API_KEY`. That key is only ever sent to the hosted service, in an `X-Api-Key` header, never to an organization's own server.
-- **Endpoint mode follows the host.** Unset, it is `binary` for the hosted service and `saas` for any other host. Saved modes and `VROOM_ENDPOINT_MODE` are kept.
-- **Plan limits** come from the key's plan: Community allows 25 jobs per request and 10 optimizations a month; paid plans more; Fleetbase Cloud unlimited. Over the job limit answers 413, over the monthly limit 429.
+- **VROOM settings in System admin › Maps and routing:** the host and API key are settings rows with one-line descriptions (the full help as tips), removing a saved key is a toggle under it, and the section saves from its header. Elsewhere the settings panel looks as before.
+- In System admin the settings are saved from the page's settings bar.
+
+---
+## Faster
+
+- VROOM is listed as a route optimization engine as soon as Fleet-Ops loads, but its own code downloads only the first time a route is optimized with it — no longer on every home and Fleet-Ops page. With a Fleet-Ops that cannot register engines lazily it still loads up front.
 
 ---
 ## Upgrading
 
-- An install that saved a host in Admin → VROOM keeps it; one that never saved a host moves to the hosted service.
-- No migrations.
+- Requires **Fleetbase console v0.10.0** or later: `@fleetbase/ember-core` and `@fleetbase/ember-ui` **^0.5.0**, and **fleetbase/core-api ^2.1.0** for System admin.
+- The server's CI now runs on **PHP 8.4**, as core-api 2.0.14 and later need it.
+- No migrations and no configuration changes.
+
+---
+## Need help?
+- [GitHub Discussions](https://github.com/fleetbase/fleetbase/discussions)
+- [Discord](https://discord.gg/HnTqQ6zAVn)
+---
