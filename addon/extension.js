@@ -10,12 +10,30 @@ export default {
         universe.registerRenderableComponent('fleet-ops:component:admin:routing-settings', new ExtensionComponent('@fleetbase/vroom-engine', 'admin/vroom-settings'));
     },
 
-    async registerVroom(fleetopsEngine, universe) {
-        const vroomEngine = await universe.extensionManager.ensureEngineLoaded('@fleetbase/vroom-engine');
+    /**
+     * VROOM is listed as soon as Fleet-Ops loads, but its engine loads only when
+     * a route is first optimized with it, not on every Fleet-Ops page.
+     */
+    registerVroom(fleetopsEngine, universe) {
         const routeOptimization = fleetopsEngine.lookup('service:route-optimization');
-        const vroom = vroomEngine.lookup('service:vroom');
-        if (routeOptimization && vroom) {
-            routeOptimization.register('vroom', vroom);
+        if (!routeOptimization) {
+            return;
         }
+
+        const load = async () => {
+            const vroomEngine = await universe.extensionManager.ensureEngineLoaded('@fleetbase/vroom-engine');
+            const vroom = vroomEngine.lookup('service:vroom');
+            if (vroom) {
+                routeOptimization.register('vroom', vroom);
+            }
+            return vroom;
+        };
+
+        // A Fleet-Ops without lazy registration gets the engine up front, as before.
+        if (typeof routeOptimization.registerLazy !== 'function') {
+            return load();
+        }
+
+        routeOptimization.registerLazy('vroom', { name: 'VROOM', load });
     },
 };
