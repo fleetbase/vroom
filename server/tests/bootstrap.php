@@ -6,7 +6,7 @@
 |--------------------------------------------------------------------------
 |
 | A bare container with just what the settings endpoints touch: config,
-| an in-memory SQLite `settings` table, an array session and a JSON
+| an in-memory SQLite `settings` table, an array session and cache and a JSON
 | response factory. No Laravel application or database server is needed.
 |
 */
@@ -46,6 +46,9 @@ $capsule->schema('mysql')->create('settings', function ($table) {
 });
 
 $app->instance('session', new Store('test', new ArraySessionHandler(10)));
+
+// core-api advances a settings cache version on every settings write.
+$app->instance('cache', new Illuminate\Cache\Repository(new Illuminate\Cache\ArrayStore()));
 
 // Laravel 12 types response() as a ResponseFactory, so the stand-in extends the real one.
 $app->instance(ResponseFactory::class, new class extends Illuminate\Routing\ResponseFactory {
